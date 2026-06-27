@@ -23,8 +23,20 @@
   <meta name="twitter:title" content="VidGrab - حمّل فيديوهات من جميع المنصات" />
   <meta name="twitter:description" content="أفضل تطبيق لتحميل الفيديوهات مجاناً. يدعم 21+ منصة!" />
 
+  <!-- Google Analytics -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-XXXXXXXXXX');
+  </script>
+
   <!-- Google AdSense -->
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXXXXXXXXXXXXXX" crossorigin="anonymous"></script>
+
+  <!-- Sitemap for Search Engines -->
+  <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
 
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -129,6 +141,23 @@
       color: #333;
       font-size: 13px;
     }
+
+    /* Live Stats Bar */
+    .stats-bar { background: rgba(124,58,237,0.08); border-bottom: 1px solid rgba(124,58,237,0.15); }
+    .stat-pulse { animation: statPulse 2s ease-in-out infinite; }
+    @keyframes statPulse { 0%,100%{opacity:1} 50%{opacity:0.7} }
+
+    /* Share Popup */
+    .popup-overlay { background: rgba(0,0,0,0.7); backdrop-filter: blur(8px); }
+    .popup-enter { animation: popupIn 0.4s ease-out forwards; }
+    @keyframes popupIn { from{opacity:0;transform:scale(0.9) translateY(20px)} to{opacity:1;transform:scale(1) translateY(0)} }
+    .popup-exit { animation: popupOut 0.3s ease-in forwards; }
+    @keyframes popupOut { from{opacity:1;transform:scale(1)} to{opacity:0;transform:scale(0.9)} }
+
+    /* Star Button */
+    .star-btn { transition: all 0.3s; }
+    .star-btn:hover { transform: scale(1.05); box-shadow: 0 4px 20px rgba(250,204,21,0.3); }
+    .star-btn.starred svg { fill: #facc15; color: #facc15; }
   </style>
 
   <!-- Structured Data for SEO -->
@@ -146,6 +175,28 @@
   </script>
 </head>
 <body>
+
+  <!-- ═══ LIVE STATS BAR ═══ -->
+  <div class="stats-bar fixed top-16 left-0 right-0 z-40 py-2 px-4">
+    <div class="max-w-5xl mx-auto flex items-center justify-center gap-6 sm:gap-10 text-xs sm:text-sm">
+      <div class="flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-green-400 stat-pulse"></span>
+        <span class="text-zinc-400">التحميلات:</span>
+        <span id="liveDownloads" class="text-white font-bold">...</span>
+      </div>
+      <div class="w-px h-4 bg-zinc-700"></div>
+      <div class="flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-blue-400 stat-pulse" style="animation-delay:0.5s"></span>
+        <span class="text-zinc-400">الزوار اليوم:</span>
+        <span id="liveVisits" class="text-white font-bold">...</span>
+      </div>
+      <div class="w-px h-4 bg-zinc-700 hidden sm:block"></div>
+      <div class="hidden sm:flex items-center gap-2">
+        <svg class="w-4 h-4 text-yellow-400" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+        <a href="https://github.com/Pasel11/VidGrab" target="_blank" rel="noopener" class="text-zinc-400 hover:text-yellow-400 transition-colors">أضف نجمة ⭐</a>
+      </div>
+    </div>
+  </div>
 
   <!-- ═══════════ NAVBAR ═══════════ -->
   <nav id="navbar" class="fixed top-0 left-0 right-0 z-50 transition-all duration-300" style="background:rgba(10,10,15,0.8);backdrop-filter:blur(20px);border-bottom:1px solid rgba(255,255,255,0.05);">
@@ -535,6 +586,20 @@
     </div>
   </footer>
 
+  <!-- ═══ VIRAL SHARE POPUP ═══ -->
+  <div id="sharePopup" class="hidden fixed inset-0 z-[100] flex items-center justify-center p-4 popup-overlay">
+    <div class="popup-content glass rounded-3xl p-6 sm:p-8 max-w-md w-full text-center relative">
+      <button onclick="dismissPopup()" class="absolute top-4 left-4 text-zinc-500 hover:text-white transition-colors">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+      <div class="text-4xl mb-4">🚀</div>
+      <h3 class="text-xl font-black mb-2">أعجبك VidGrab؟</h3>
+      <p class="text-zinc-400 text-sm mb-6">شاركه مع أصدقائك وساعدهم يكتشفون أفضل محمل فيديوهات!</p>
+      <div class="flex items-center gap-3 flex-wrap justify-center mb-4" id="popupShare"></div>
+      <button onclick="dismissPopup()" class="text-xs text-zinc-600 hover:text-zinc-400 transition-colors mt-2">لاحقاً</button>
+    </div>
+  </div>
+
   <!-- ═══ FLOATING SHARE ═══ -->
   <div id="floatingShare" class="fixed bottom-6 left-6 z-50 hidden share-float">
     <div class="glass rounded-2xl p-3 shadow-xl">
@@ -736,11 +801,82 @@
       closeIcon.classList.toggle('hidden');
     }
 
+    // ─── Live Stats from GitHub API ───
+    async function fetchLiveStats() {
+      try {
+        // Fetch download count from GitHub Releases API (no auth needed for public repos)
+        const res = await fetch('https://api.github.com/repos/Pasel11/VidGrab/releases/latest');
+        const data = await res.json();
+        const downloads = data.assets?.[0]?.download_count || 0;
+        document.getElementById('liveDownloads').textContent = downloads.toLocaleString('ar-EG');
+      } catch(e) {
+        document.getElementById('liveDownloads').textContent = '—';
+      }
+
+      // Visit counter using localStorage + shared counter
+      try {
+        let visits = parseInt(localStorage.getItem('vg_visits') || '0');
+        const today = new Date().toDateString();
+        const lastVisit = localStorage.getItem('vg_last_visit');
+        if (lastVisit !== today) {
+          visits++;
+          localStorage.setItem('vg_visits', visits);
+          localStorage.setItem('vg_last_visit', today);
+        }
+        // Increment global counter (free counter API)
+        fetch('https://api.countapi.xyz/hit/vidgrabapp.github.io/visits', { mode: 'no-cors' });
+        // Fetch global count
+        fetch('https://api.countapi.xyz/get/vidgrabapp.github.io/visits')
+          .then(r => r.json())
+          .then(d => { document.getElementById('liveVisits').textContent = (d.value || 1).toLocaleString('ar-EG'); })
+          .catch(() => { document.getElementById('liveVisits').textContent = '—'; });
+      } catch(e) {
+        document.getElementById('liveVisits').textContent = '—';
+      }
+    }
+
+    // ─── Viral Share Popup ───
+    function showSharePopup() {
+      // Check if already dismissed
+      if (sessionStorage.getItem('vg_popup_dismissed')) return;
+
+      const popup = document.getElementById('sharePopup');
+      if (!popup) return;
+      popup.classList.remove('hidden');
+      popup.querySelector('.popup-content').classList.add('popup-enter');
+    }
+
+    function dismissPopup() {
+      const popup = document.getElementById('sharePopup');
+      popup.querySelector('.popup-content').classList.remove('popup-enter');
+      popup.querySelector('.popup-content').classList.add('popup-exit');
+      setTimeout(() => { popup.classList.add('hidden'); }, 300);
+      sessionStorage.setItem('vg_popup_dismissed', '1');
+    }
+
+    // ─── Track Download Clicks ───
+    function trackDownload() {
+      fetch('https://api.countapi.xyz/hit/vidgrabapp.github.io/downloads', { mode: 'no-cors' });
+      // Also track via Google Analytics event
+      if (typeof gtag === 'function') {
+        gtag('event', 'download', { event_category: 'APK', event_label: 'VidGrab v4.0.0' });
+      }
+      return true;
+    }
+
+    // Add download tracking to all APK links
+    function initDownloadTracking() {
+      document.querySelectorAll('a[href*="app-release.apk"]').forEach(link => {
+        link.addEventListener('click', trackDownload);
+      });
+    }
+
     // ─── Init ───
     document.addEventListener('DOMContentLoaded', () => {
       createShareButtons('heroShare');
       createShareButtons('ctaShare');
       createShareButtons('floatShare');
+      createShareButtons('popupShare');
       renderFeatures();
       renderPlatforms();
       renderFAQ();
@@ -748,6 +884,11 @@
       animateCounters();
       initScrollAnimations();
       initFloatingShare();
+      fetchLiveStats();
+      initDownloadTracking();
+
+      // Show share popup after 20 seconds
+      setTimeout(showSharePopup, 20000);
     });
   </script>
 </body>
